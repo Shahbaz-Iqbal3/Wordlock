@@ -1,0 +1,3 @@
+<resources>
+    <string name="service_description">Detects which app is open so WordLock can block your chosen app until today\'s words are learned. It does not read screen content.</string>
+</resources>
