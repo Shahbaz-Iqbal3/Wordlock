@@ -13,7 +13,7 @@ class MainActivity : Activity() {
         render()
     }
 
-    private fun render() = screen {
+    private fun render(): Unit = screen {
         val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
             ?.contains("$packageName/") == true
         text("Accessibility service: ${if (enabled) "Enabled" else "Disabled"}")
