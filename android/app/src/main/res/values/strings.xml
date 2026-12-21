@@ -1,3 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="app_name">WordLock</string>
+    <string name="title_activity_main">WordLock</string>
+    <string name="package_name">com.p2s.wordlock</string>
+    <string name="custom_url_scheme">com.p2s.wordlock</string>
     <string name="service_description">Detects which app is open so WordLock can block your chosen app until today\'s words are learned. It does not read screen content.</string>
 </resources>

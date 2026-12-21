@@ -1,0 +1,18 @@
+:root{color-scheme:light dark;--bg:#f3f6f5;--ink:#14231f;--muted:#56706a;--accent:#0b6e5b;--line:#cbd8d4}
+@media(prefers-color-scheme:dark){:root{--bg:#101a18;--ink:#e8f1ee;--muted:#9ab3ac;--accent:#3fbf9f;--line:#2c403b}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;min-height:100vh;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-direction:column}
+nav,footer{display:flex;gap:10px}
+button{flex:1;font:inherit;padding:14px;border:1px solid var(--line);border-radius:10px;background:none;color:inherit}
+nav [aria-pressed=true]{border-color:var(--accent);border-width:2px}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+.warn{flex:none;margin-top:12px;border-color:#c0582b}
+progress{width:100%;margin-top:20px;accent-color:var(--accent)}
+article{flex:1;text-align:center;display:flex;flex-direction:column;justify-content:center}
+h1{font:3.2rem/1.6 "Noto Naskh Arabic",serif;margin:0}
+h2{font-size:1.3rem}
+.ar{font:1.6rem/2 "Noto Naskh Arabic",serif}
+.muted{color:var(--muted)}
+ul{list-style:none;padding:0}
+li label{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+input{width:22px;height:22px;accent-color:var(--accent)}
