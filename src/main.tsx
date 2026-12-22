@@ -162,7 +162,7 @@ function App() {
     <Defs />
     {(screen === "home" || screen === "review" || screen === "apps" || screen === "settings") && <>
       <header><img src="icon-192.png" alt="" /><div><b>Word<em>Lock</em></b><p className="muted">Learn • Unlock • Grow</p></div>
-        <button className="icon round" aria-label="Settings" onClick={() => setScreen("settings")}>⚙️</button></header>
+        <button className="icon round" aria-label="Settings" onClick={() => setScreen("settings")}><Cog size={22} color="#3b4a6b" /></button></header>
       <Pills />
       {!status.enabled && isNative && <button className="warn" onClick={() => Native.openAccessibilitySettings()}>Blocking is off. Turn on WordLock in Accessibility settings.</button>}
     </>}
@@ -206,7 +206,7 @@ function App() {
       <section className="card row"><Ring value={total} max={goal} size={110}><b>{Math.round((total / goal) * 100)}%</b></Ring>
         <div><small>Your Progress</small><h2>{total} / {goal}</h2><small>Words Today</small></div></section>
       <h3>Your Journey <small className="muted">Last 7 Days</small></h3>
-      <section className="card weekbars">{week.map(d => { const n = state.days[d] ?? 0; return <div key={d}><span>{n >= goal ? "✓" : ""}</span>
+      <section className="card weekbars">{week.map(d => { const n = state.days[d] ?? 0; return <div key={d}><span>{n >= goal ? <Check size={16} strokeWidth={3.5} /> : null}</span>
         <i style={{ height: `${Math.max(6, (n / bestDay) * 100)}px` }} /><small>{new Date(d + "T12:00:00").toLocaleDateString("en", { weekday: "short" })}</small></div>; })}</section>
       <section className="card row tip"><Star size={30} fill="#f5b50a" color="#f5b50a" /><div><b>Keep going!</b><p className="muted">You’re doing great!</p></div></section>
     </>}
