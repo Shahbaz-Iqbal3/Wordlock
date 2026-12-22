@@ -12,6 +12,10 @@ const load = (): State => {
 };
 const loadMode = (): Mode => (["both", "ar", "en"].includes(localStorage.getItem("mode") ?? "") ? localStorage.getItem("mode") as Mode : "both");
 const WAIT_MS = 3500; // how long both buttons stay locked on each word
+type Settings = { learnDelay: boolean; typeWord: boolean };
+const loadSettings = (): Settings => { try { return { learnDelay: false, typeWord: false, ...JSON.parse(localStorage.getItem("settings") ?? "{}") }; } catch { return { learnDelay: false, typeWord: false }; } };
+// Ignores vowel marks and letter variants, so a plain keyboard can match the Arabic.
+const norm = (t: string) => t.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "").replace(/[\u0671\u0622\u0623\u0625]/g, "\u0627").trim().toLowerCase();
 const dir = (w: Word) => (w.lang === "ar" ? "rtl" : "ltr");
 
 function Card({ w, hide }: { w: Word; hide?: boolean }) {
@@ -30,11 +34,13 @@ function Card({ w, hide }: { w: Word; hide?: boolean }) {
 function App() {
   const [state, setState] = useState(load);
   const [mode, setMode] = useState(loadMode);
-  const [tab, setTab] = useState<"words" | "review" | "bucket" | "apps">("words");
+  const [tab, setTab] = useState<"words" | "review" | "bucket" | "apps" | "settings">("words");
   const [status, setStatus] = useState<Status>({ enabled: false, blocked: [] });
   const [apps, setApps] = useState<AppInfo[]>([]);
   const [wait, setWait] = useState(0);
   const [shown, setShown] = useState(false);
+  const [settings, setSettings] = useState(loadSettings);
+  const [typed, setTyped] = useState("");
 
   useEffect(() => {
     const refresh = () => { setState(s => rollover(s)); if (isNative) Native.getStatus().then(setStatus); };
@@ -48,13 +54,14 @@ function App() {
   useEffect(() => {
     localStorage.setItem("state", JSON.stringify(state));
     localStorage.setItem("mode", mode);
+    localStorage.setItem("settings", JSON.stringify(settings));
     if (isNative) Native.setDone({ date: done ? state.date : "" });
-  }, [state, mode, done]);
+  }, [state, mode, done, settings]);
 
   const word = nextWord(state, mode);
   useEffect(() => {
     const end = Date.now() + WAIT_MS, tick = () => setWait(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
-    tick(); const t = setInterval(tick, 250); return () => clearInterval(t);
+    setTyped(""); tick(); const t = setInterval(tick, 250); return () => clearInterval(t);
   }, [word?.id]);
 
   const toggle = (id: string) => {
@@ -66,7 +73,7 @@ function App() {
   const t = TARGETS[mode], goal = t.ar + t.en, total = state.today.ar + state.today.en;
   const due = dueIds(state).map(id => BY_ID.get(id)).filter(Boolean) as Word[];
   const bucket = Object.keys(state.learned).map(id => BY_ID.get(id)).filter(Boolean) as Word[];
-  const tabs = [["words", "Words"], ["review", `Review${due.length ? ` (${due.length})` : ""}`], ["bucket", "Learned"], ["apps", "Apps"]] as const;
+  const tabs = [["words", "Words"], ["review", `Review${due.length ? ` (${due.length})` : ""}`], ["bucket", "Learned"], ["apps", "Apps"], ["settings", "Settings"]] as const;
 
   return <main>
     <header><img src="icon.svg" alt="" /><b>WordLock</b></header>
@@ -83,9 +90,12 @@ function App() {
       <p className="muted">{done ? goal : Math.min(total, goal)} of {goal} learned today</p>
       {word ? <>
         <Card w={word} />
+        {settings.typeWord && <input className="type" dir={dir(word)} lang={word.lang} value={typed} onChange={e => setTyped(e.target.value)}
+          placeholder="Type the word to continue" autoCapitalize="none" autoCorrect="off" spellCheck={false} />}
         <footer>
           <button disabled={wait > 0} onClick={() => setState(s => know(rollover(s), word))}>I know{wait ? ` (${wait})` : ""}</button>
-          <button className="primary" disabled={wait > 0} onClick={() => setState(s => learn(rollover(s), word, mode))}>I learned{wait ? ` (${wait})` : ""}</button>
+          <button className="primary" disabled={(settings.learnDelay && wait > 0) || (settings.typeWord && norm(typed) !== norm(word.word))}
+            onClick={() => setState(s => learn(rollover(s), word, mode))}>I learned{settings.learnDelay && wait ? ` (${wait})` : ""}</button>
         </footer>
       </> : <article><h2>Done for today. Your apps are unlocked.</h2></article>}
     </>}
@@ -110,6 +120,11 @@ function App() {
       {apps.map(a => <li key={a.id}><label>
         <input type="checkbox" checked={status.blocked.includes(a.id)} disabled={!done && status.blocked.includes(a.id)} onChange={() => toggle(a.id)} />{a.name}
       </label></li>)}
+    </ul>}
+    {tab === "settings" && <ul>
+      <li><label><input type="checkbox" checked={settings.learnDelay} onChange={e => setSettings({ ...settings, learnDelay: e.target.checked })} />Pause “I learned” for 3.5 seconds</label></li>
+      <li><label><input type="checkbox" checked={settings.typeWord} onChange={e => setSettings({ ...settings, typeWord: e.target.checked })} />Type the word before “I learned”</label></li>
+      <li className="muted">“I know” always pauses for 3.5 seconds.</li>
     </ul>}
   </main>;
 }
