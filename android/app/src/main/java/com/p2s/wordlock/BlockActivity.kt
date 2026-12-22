@@ -8,7 +8,7 @@ class BlockActivity : Activity() {
         super.onResume()
         if (Store(this).doneToday) return finish()
         screen {
-            text("This app is blocked until you learn today's words.")
+            text("WordLock\nThis app is blocked until you finish today’s words.")
             button("Go to WordLock") {
                 startActivity(Intent(this@BlockActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 finish()

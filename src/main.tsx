@@ -1,35 +1,57 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { fresh, isDone, know, learn, localDate, nextWord, rollover, TARGET, type State } from "./progress";
+import "@fontsource/amiri/arabic-400.css";
+import { dueIds, fresh, isDone, know, learn, localDate, nextWord, review, rollover, TARGETS, type Mode, type State } from "./progress";
 import { isNative, Native, type AppInfo, type Status } from "./native";
+import { BY_ID, type Word } from "./words";
 import "./style.css";
 
 const load = (): State => {
-  try { const raw = localStorage.getItem("state"); if (raw) return rollover(JSON.parse(raw)); } catch {}
+  try { const raw = localStorage.getItem("state"); if (raw) return rollover({ ...fresh(localDate()), ...JSON.parse(raw) }); } catch {}
   return fresh(localDate());
 };
+const loadMode = (): Mode => (["both", "ar", "en"].includes(localStorage.getItem("mode") ?? "") ? localStorage.getItem("mode") as Mode : "both");
+const dir = (w: Word) => (w.lang === "ar" ? "rtl" : "ltr");
+
+function Card({ w, hide }: { w: Word; hide?: boolean }) {
+  return <article>
+    <h1 dir={dir(w)} lang={w.lang}>{w.word}</h1>
+    {w.say && <p className="muted">{w.say}</p>}
+    {!hide && <>
+      <h2>{w.meaning}</h2>
+      {w.synonyms && <p className="muted">Similar: {w.synonyms}</p>}
+      <p dir={dir(w)} className={w.lang === "ar" ? "ar" : ""}>{w.lang === "en" ? `“${w.example}”` : w.example}</p>
+      {w.gloss && <p className="muted">{w.gloss}</p>}
+    </>}
+  </article>;
+}
 
 function App() {
   const [state, setState] = useState(load);
-  const [tab, setTab] = useState<"words" | "apps">("words");
+  const [mode, setMode] = useState(loadMode);
+  const [tab, setTab] = useState<"words" | "review" | "bucket" | "apps">("words");
   const [status, setStatus] = useState<Status>({ enabled: false, blocked: [] });
   const [apps, setApps] = useState<AppInfo[]>([]);
+  const [wait, setWait] = useState(0);
+  const [shown, setShown] = useState(false);
 
   useEffect(() => {
-    const refresh = () => {
-      setState(s => rollover(s));
-      if (isNative) Native.getStatus().then(setStatus);
-    };
+    const refresh = () => { setState(s => rollover(s)); if (isNative) Native.getStatus().then(setStatus); };
     refresh();
     if (isNative) Native.getApps().then(r => setApps(r.apps));
     document.addEventListener("visibilitychange", refresh);
     return () => document.removeEventListener("visibilitychange", refresh);
   }, []);
 
+  const done = isDone(state, mode);
   useEffect(() => {
     localStorage.setItem("state", JSON.stringify(state));
-    if (isNative) Native.setDone({ date: isDone(state) ? state.date : "" });
-  }, [state]);
+    localStorage.setItem("mode", mode);
+    if (isNative) Native.setDone({ date: done ? state.date : "" });
+  }, [state, mode, done]);
+
+  const word = nextWord(state, mode);
+  useEffect(() => { setWait(3); const t = setInterval(() => setWait(n => Math.max(0, n - 1)), 1000); return () => clearInterval(t); }, [word?.id]);
 
   const toggle = (id: string) => {
     const ids = status.blocked.includes(id) ? status.blocked.filter(x => x !== id) : [...status.blocked, id];
@@ -37,36 +59,52 @@ function App() {
     Native.setBlocked({ ids });
   };
 
-  const word = nextWord(state);
-  const total = state.today.ar + state.today.en, goal = TARGET.ar + TARGET.en;
+  const t = TARGETS[mode], goal = t.ar + t.en, total = state.today.ar + state.today.en;
+  const due = dueIds(state).map(id => BY_ID.get(id)).filter(Boolean) as Word[];
+  const bucket = Object.keys(state.learned).map(id => BY_ID.get(id)).filter(Boolean) as Word[];
+  const tabs = [["words", "Words"], ["review", `Review${due.length ? ` (${due.length})` : ""}`], ["bucket", "Learned"], ["apps", "Apps"]] as const;
 
   return <main>
-    <nav>
-      <button aria-pressed={tab === "words"} onClick={() => setTab("words")}>Today’s words</button>
-      <button aria-pressed={tab === "apps"} onClick={() => setTab("apps")}>Blocked apps</button>
-    </nav>
-    {!status.enabled && <button className="warn" onClick={() => Native.openAccessibilitySettings()}>
+    <header><img src="icon.svg" alt="" /><b>WordLock</b></header>
+    <nav>{tabs.map(([k, label]) => <button key={k} aria-pressed={tab === k} onClick={() => { setTab(k); setShown(false); }}>{label}</button>)}</nav>
+    {!status.enabled && isNative && <button className="warn" onClick={() => Native.openAccessibilitySettings()}>
       Blocking is off. Turn on WordLock in Accessibility settings.</button>}
 
-    {tab === "words" ? <>
-      <progress value={total} max={goal} />
-      <p className="muted">{total} of {goal} learned. Arabic {state.today.ar}/{TARGET.ar}, English {state.today.en}/{TARGET.en}</p>
+    {tab === "words" && <>
+      <div className="seg" role="group" aria-label="Language">
+        {([["ar", "Arabic"], ["both", "Both"], ["en", "English"]] as const).map(([m, l]) =>
+          <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>{l}</button>)}
+      </div>
+      <progress value={Math.min(done ? goal : total, goal)} max={goal} />
+      <p className="muted">{done ? goal : Math.min(total, goal)} of {goal} learned today</p>
       {word ? <>
-        <article>
-          <h1 dir={word.lang === "ar" ? "rtl" : "ltr"} lang={word.lang}>{word.word}</h1>
-          {word.say && <p className="muted">{word.say}</p>}
-          <h2>{word.meaning}</h2>
-          <p dir={word.lang === "ar" ? "rtl" : "ltr"} className={word.lang}>{word.example}</p>
-          {word.gloss && <p className="muted">{word.gloss}</p>}
-        </article>
+        <Card w={word} />
         <footer>
-          <button onClick={() => setState(s => know(rollover(s), word))}>I know</button>
-          <button className="primary" onClick={() => setState(s => learn(rollover(s), word))}>I learned</button>
+          <button disabled={wait > 0} onClick={() => setState(s => know(rollover(s), word))}>I know{wait ? ` (${wait})` : ""}</button>
+          <button className="primary" onClick={() => setState(s => learn(rollover(s), word, mode))}>I learned</button>
         </footer>
       </> : <article><h2>Done for today. Your apps are unlocked.</h2></article>}
-    </> : <ul>
+    </>}
+
+    {tab === "review" && (due.length ? <>
+      <p className="muted">{due.length} due. Reviews do not count toward today’s goal.</p>
+      <Card w={due[0]} hide={!shown} />
+      <footer>
+        {shown ? <>
+          <button onClick={() => { setState(s => review(s, due[0].id, false)); setShown(false); }}>Again tomorrow</button>
+          <button className="primary" onClick={() => { setState(s => review(s, due[0].id, true)); setShown(false); }}>Remembered</button>
+        </> : <button className="primary" onClick={() => setShown(true)}>Show meaning</button>}
+      </footer>
+    </> : <article><h2>Nothing to review yet.</h2><p className="muted">Words you learn come back after 7 days.</p></article>)}
+
+    {tab === "bucket" && <>
+      <p className="muted">{bucket.length} words learned</p>
+      <ul>{bucket.slice().reverse().map(w => <li key={w.id}><span dir={dir(w)} lang={w.lang} className={w.lang === "ar" ? "ar" : ""}>{w.word}</span><span className="muted">{w.meaning}</span></li>)}</ul>
+    </>}
+
+    {tab === "apps" && <ul>
       {apps.map(a => <li key={a.id}><label>
-        <input type="checkbox" checked={status.blocked.includes(a.id)} disabled={!isDone(state) && status.blocked.includes(a.id)} onChange={() => toggle(a.id)} />{a.name}
+        <input type="checkbox" checked={status.blocked.includes(a.id)} disabled={!done && status.blocked.includes(a.id)} onChange={() => toggle(a.id)} />{a.name}
       </label></li>)}
     </ul>}
   </main>;
