@@ -9,7 +9,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-val BRAND = Color.parseColor("#0B6E5B")
+val BRAND = Color.parseColor("#141B2E")
 
 fun Activity.screen(build: LinearLayout.() -> Unit) {
     val column = LinearLayout(this).apply {

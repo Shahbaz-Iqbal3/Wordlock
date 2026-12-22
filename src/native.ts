@@ -6,6 +6,7 @@ export const Native = registerPlugin<{
   getStatus(): Promise<Status>;
   getApps(): Promise<{ apps: AppInfo[] }>;
   setBlocked(o: { ids: string[] }): Promise<void>;
-  setDone(o: { date: string }): Promise<void>;
+  setDone(o: { date: string; count: number; goal: number }): Promise<void>;
+  setEnabled(o: { enabled: boolean }): Promise<void>;
   openAccessibilitySettings(): Promise<void>;
 }>("WordLock");

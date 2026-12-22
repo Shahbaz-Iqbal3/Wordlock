@@ -8,8 +8,10 @@ class BlockActivity : Activity() {
         super.onResume()
         if (Store(this).doneToday) return finish()
         screen {
-            text("WordLock\nThis app is blocked until you finish today’s words.")
-            button("Go to WordLock") {
+            val store = Store(this@BlockActivity)
+            text("Apps Locked\nComplete today’s ${store.goal} words in WordLock to unlock your apps.")
+            text("Progress  ${store.count} / ${store.goal}")
+            button("Open WordLock") {
                 startActivity(Intent(this@BlockActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 finish()
             }

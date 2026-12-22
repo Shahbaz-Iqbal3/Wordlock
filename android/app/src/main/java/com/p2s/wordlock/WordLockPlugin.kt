@@ -44,7 +44,13 @@ class WordLockPlugin : Plugin() {
 
     @PluginMethod
     fun setDone(call: PluginCall) {
-        store.setDone(call.getString("date") ?: "")
+        store.setDone(call.getString("date") ?: "", call.getInt("count") ?: 0, call.getInt("goal") ?: 10)
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun setEnabled(call: PluginCall) {
+        store.enabled = call.getBoolean("enabled") ?: true
         call.resolve()
     }
 

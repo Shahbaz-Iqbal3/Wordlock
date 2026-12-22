@@ -8,7 +8,7 @@ class WordLockAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         val store = Store(this)
         val app = event.packageName?.toString() ?: return
-        if (app !in store.blocked || store.doneToday) return
+        if (!store.enabled || app !in store.blocked || store.doneToday) return
         startActivity(Intent(this, BlockActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
