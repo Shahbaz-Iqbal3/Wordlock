@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import "@fontsource/amiri/arabic-400.css";
 import { dueIds, fresh, isDone, know, learn, localDate, nextWord, review, rollover, TARGETS, type Mode, type State } from "./progress";
 import { isNative, Native, type AppInfo, type Status } from "./native";
-import { BY_ID, type Word } from "./words";
+import { BY_ID, WORDS, type Lang, type Word } from "./words";
 import "./style.css";
 
 const load = (): State => {
@@ -12,8 +12,9 @@ const load = (): State => {
 };
 const loadMode = (): Mode => (["both", "ar", "en"].includes(localStorage.getItem("mode") ?? "") ? localStorage.getItem("mode") as Mode : "both");
 const WAIT_MS = 3500; // how long both buttons stay locked on each word
-type Settings = { learnDelay: boolean; typeWord: boolean };
-const loadSettings = (): Settings => { try { return { learnDelay: false, typeWord: false, ...JSON.parse(localStorage.getItem("settings") ?? "{}") }; } catch { return { learnDelay: false, typeWord: false }; } };
+type Settings = { learnDelay: boolean; typeWord: boolean; start: { ar: number; en: number } };
+const DEFAULTS: Settings = { learnDelay: false, typeWord: false, start: { ar: 0, en: 0 } };
+const loadSettings = (): Settings => { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem("settings") ?? "{}") }; } catch { return DEFAULTS; } };
 // Ignores vowel marks and letter variants, so a plain keyboard can match the Arabic.
 const norm = (t: string) => t.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "").replace(/[\u0671\u0622\u0623\u0625]/g, "\u0627").trim().toLowerCase();
 const dir = (w: Word) => (w.lang === "ar" ? "rtl" : "ltr");
@@ -58,7 +59,7 @@ function App() {
     if (isNative) Native.setDone({ date: done ? state.date : "" });
   }, [state, mode, done, settings]);
 
-  const word = nextWord(state, mode);
+  const word = nextWord(state, mode, settings.start);
   useEffect(() => {
     const end = Date.now() + WAIT_MS, tick = () => setWait(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
     setTyped(""); tick(); const t = setInterval(tick, 250); return () => clearInterval(t);
@@ -92,6 +93,7 @@ function App() {
         <Card w={word} />
         {settings.typeWord && <input className="type" dir={dir(word)} lang={word.lang} value={typed} onChange={e => setTyped(e.target.value)}
           placeholder="Type the word to continue" autoCapitalize="none" autoCorrect="off" spellCheck={false} />}
+        <button className="link" onClick={() => setSettings(c => ({ ...c, start: { ...c.start, [word.lang]: WORDS.filter(w => w.lang === word.lang).indexOf(word) + 100 } }))}>Too easy? Skip ahead 100 words</button>
         <footer>
           <button disabled={wait > 0} onClick={() => setState(s => know(rollover(s), word))}>I know{wait ? ` (${wait})` : ""}</button>
           <button className="primary" disabled={(settings.learnDelay && wait > 0) || (settings.typeWord && norm(typed) !== norm(word.word))}
@@ -124,6 +126,9 @@ function App() {
     {tab === "settings" && <ul>
       <li><label><input type="checkbox" checked={settings.learnDelay} onChange={e => setSettings({ ...settings, learnDelay: e.target.checked })} />Pause “I learned” for 3.5 seconds</label></li>
       <li><label><input type="checkbox" checked={settings.typeWord} onChange={e => setSettings({ ...settings, typeWord: e.target.checked })} />Type the word before “I learned”</label></li>
+      {(["ar", "en"] as Lang[]).map(l => <li key={l}><label className="col">{l === "ar" ? "Arabic" : "English"}: start at word {settings.start[l] + 1}, easiest first
+        <input type="range" min={0} max={WORDS.filter(w => w.lang === l).length - 100} step={50} value={settings.start[l]}
+          onChange={e => setSettings({ ...settings, start: { ...settings.start, [l]: +e.target.value } })} /></label></li>)}
       <li className="muted">“I know” always pauses for 3.5 seconds.</li>
     </ul>}
   </main>;

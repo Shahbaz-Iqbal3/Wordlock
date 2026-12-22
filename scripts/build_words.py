@@ -23,15 +23,16 @@ for loc in sorted(segs):
     if not lem: continue
     count[lem] += 1
     if all("SUFF" not in f and ("PREF" not in f or "DET" in f) for _, f in segs[loc]): where[lem].append(loc)
+MAXW = 14
 ar = []
-for lem, _ in count.most_common():
+for lem, _ in count.most_common()[300:]:  # skip the 300 most frequent, which a Quran reader already knows
     # word form, meaning and example all come from one verse, so they match
-    ex = [l for l in where[lem] if l[1] > 1 and l in words and 4 <= len(ayah[l[:2]].split()) <= 14]
+    ex = [l for l in where[lem] if l[1] > 1 and l in words and 4 <= len(ayah[l[:2]].split()) <= MAXW]
     if not ex: continue
     loc = min(ex, key=lambda l: len(ayah[l[:2]])); k = loc[:2]; w = words[loc]
-    ar.append({"id": "ar:" + lem, "lang": "ar", "word": w["text_uthmani"], "say": w["transliteration"]["text"],
+    ar.append({"id": "ar:" + lem, "lang": "ar", "word": re.sub("[\u06D6-\u06DC\u06E2\u06ED]", "", w["text_uthmani"]).strip(), "say": w["transliteration"]["text"],
                "meaning": w["translation"]["text"], "example": ayah[k], "gloss": f"{tr[k]} (Quran {k[0]}:{k[1]})"})
-    if len(ar) == 1000: break
+    if len(ar) == 2000: break
 
 # English: WordNet words that have an example and synonyms, common but not basic
 rank = {l.split()[0]: i for i, l in enumerate(open(freq, encoding="utf8"))}
@@ -42,11 +43,11 @@ for pos in ("adj", "verb", "noun"):
     for l in open(f"{wn}/index.{pos}"):
         if l.startswith(" "): continue
         p = l.split(); w = p[0]
-        if w in found or not w.isalpha() or len(w) < 5 or not 3000 <= rank.get(w, 10**6) < 30000: continue
+        if w in found or not w.isalpha() or len(w) < 5 or not 6000 <= rank.get(w, 10**6) < 50000: continue
         head, _, gloss = data[p[-int(p[2])]].partition("|")
         h = head.split(); syn = [re.sub(r"\(.*?\)", "", x).replace("_", " ") for x in h[4:4 + 2 * int(h[3], 16):2]]
         if w not in syn: continue  # skips proper nouns
-        syn = [x for x in syn if x != w and rank.get(x, 10**6) < 60000][:3]
+        syn = [x for x in syn if x != w and rank.get(x, 10**6) < 100000][:3]
         if pos == "adj" and w.endswith(("ed", "ing")): continue
         ex = next((e for e in re.findall(r'"([^"]+)"', gloss) if re.search(rf"\b{w}", e, re.I)), None)
         meaning = gloss.split(';')[0].strip()
@@ -56,6 +57,6 @@ en, seen = [], set()
 for w in sorted(found, key=rank.get):
     key, entry = found[w]
     if key not in seen: seen.add(key); en.append(entry)
-    if len(en) == 1000: break
+    if len(en) == 2000: break
 json.dump(ar + en, open("src/words.json", "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
 print(len(ar), len(en))

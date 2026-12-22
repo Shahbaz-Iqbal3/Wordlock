@@ -39,3 +39,9 @@ test("learned words are due for review after 7 days, and reviews do not count", 
   expect(again.today).toEqual(later.today);
   expect(dueIds(rollover(review(later, w.id, false), "2026-01-10"))).toEqual([w.id]);
 });
+test("the start offset skips easier words", () => {
+  const s = fresh("2026-01-02");
+  const a = nextWord(s, "ar")!, b = nextWord(s, "ar", { ar: 500, en: 0 })!;
+  expect(b.id).not.toBe(a.id);
+  expect(b.lang).toBe("ar");
+});

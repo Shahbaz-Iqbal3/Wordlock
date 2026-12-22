@@ -20,12 +20,15 @@ const met = (s: State, m: Mode) => s.today.ar >= TARGETS[m].ar && s.today.en >= 
 // Once finished, the day stays finished even if the language mode changes later.
 export const isDone = (s: State, m: Mode) => s.done || met(s, m);
 
-export function nextWord(s: State, m: Mode): Word | undefined {
+export type Offsets = Record<Lang, number>;
+// Words are stored easiest first; the offset lets you start further along each list.
+export function nextWord(s: State, m: Mode, off: Offsets = { ar: 0, en: 0 }): Word | undefined {
   if (isDone(s, m)) return;
   const lang: Lang = s.today.ar < TARGETS[m].ar ? "ar" : "en";
-  const open = WORDS.filter(w => w.lang === lang && !s.learned[w.id]);
+  const list = WORDS.filter(w => w.lang === lang), open = list.filter(w => !s.learned[w.id]);
+  const pool = list.slice(off[lang]).filter(w => !s.learned[w.id]);
   // Unseen words first. Known or skipped ones only come back if the bank runs out.
-  return open.find(w => !s.known.includes(w.id) && !s.skipped.includes(w.id)) ?? open[0];
+  return pool.find(w => !s.known.includes(w.id) && !s.skipped.includes(w.id)) ?? pool[0] ?? open[0];
 }
 
 export const know = (s: State, w: Word): State =>
