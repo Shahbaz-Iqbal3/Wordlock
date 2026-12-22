@@ -11,6 +11,7 @@ const load = (): State => {
   return fresh(localDate());
 };
 const loadMode = (): Mode => (["both", "ar", "en"].includes(localStorage.getItem("mode") ?? "") ? localStorage.getItem("mode") as Mode : "both");
+const WAIT_MS = 3500; // how long both buttons stay locked on each word
 const dir = (w: Word) => (w.lang === "ar" ? "rtl" : "ltr");
 
 function Card({ w, hide }: { w: Word; hide?: boolean }) {
@@ -51,7 +52,10 @@ function App() {
   }, [state, mode, done]);
 
   const word = nextWord(state, mode);
-  useEffect(() => { setWait(3); const t = setInterval(() => setWait(n => Math.max(0, n - 1)), 1000); return () => clearInterval(t); }, [word?.id]);
+  useEffect(() => {
+    const end = Date.now() + WAIT_MS, tick = () => setWait(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
+    tick(); const t = setInterval(tick, 250); return () => clearInterval(t);
+  }, [word?.id]);
 
   const toggle = (id: string) => {
     const ids = status.blocked.includes(id) ? status.blocked.filter(x => x !== id) : [...status.blocked, id];
@@ -81,7 +85,7 @@ function App() {
         <Card w={word} />
         <footer>
           <button disabled={wait > 0} onClick={() => setState(s => know(rollover(s), word))}>I know{wait ? ` (${wait})` : ""}</button>
-          <button className="primary" onClick={() => setState(s => learn(rollover(s), word, mode))}>I learned</button>
+          <button className="primary" disabled={wait > 0} onClick={() => setState(s => learn(rollover(s), word, mode))}>I learned{wait ? ` (${wait})` : ""}</button>
         </footer>
       </> : <article><h2>Done for today. Your apps are unlocked.</h2></article>}
     </>}
