@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource/amiri/arabic-400.css";
+import "@fontsource/inter/latin-400.css";
+import "@fontsource/inter/latin-600.css";
+import "@fontsource/inter/latin-700.css";
 import { dueIds, fresh, isDone, know, learn, localDate, nextWord, review, rollover, TARGETS, type Mode, type State } from "./progress";
 import { isNative, Native, type AppInfo, type Status } from "./native";
 import { BY_ID, WORDS, type Lang, type Word } from "./words";
@@ -18,6 +21,10 @@ const loadSettings = (): Settings => { try { return { ...DEFAULTS, ...JSON.parse
 // Ignores vowel marks and letter variants, so a plain keyboard can match the Arabic.
 const norm = (t: string) => t.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "").replace(/[\u0671\u0622\u0623\u0625]/g, "\u0627").trim().toLowerCase();
 const dir = (w: Word) => (w.lang === "ar" ? "rtl" : "ltr");
+
+const Cube = () => <svg className="cube" viewBox="0 0 84 84" aria-hidden="true">
+  <path d="M42 8 74 26 42 44 10 26Z" fill="var(--cyan)"/><path d="M10 26 42 44V78L10 60Z" fill="var(--indigo)"/><path d="M74 26 42 44V78L74 60Z" fill="var(--emerald)"/>
+  <path d="M10 26 42 8 74 26M42 44V78" fill="none" stroke="var(--hi)" strokeWidth="1.5"/></svg>;
 
 function Card({ w, hide }: { w: Word; hide?: boolean }) {
   return <article>
@@ -87,8 +94,12 @@ function App() {
         {([["ar", "Arabic"], ["both", "Both"], ["en", "English"]] as const).map(([m, l]) =>
           <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>{l}</button>)}
       </div>
-      <progress value={Math.min(done ? goal : total, goal)} max={goal} />
-      <p className="muted">{done ? goal : Math.min(total, goal)} of {goal} learned today</p>
+      <section className="hero" aria-label="Today's progress">
+        <div className="plane">{Array.from({ length: goal }, (_, i) => <div key={i}
+          className={`tile ${i < (mode === "en" ? 0 : t.ar) ? "ar" : "en"} ${i < (done ? goal : total) ? "on" : ""}`} />)}</div>
+        <div className="stat"><b>{done ? goal : Math.min(total, goal)}/{goal}</b><span className="muted">learned today</span><br />
+          <span className="badge">{mode === "both" ? "Arabic + English" : mode === "ar" ? "Arabic" : "English"}</span></div>
+      </section>
       {word ? <>
         <Card w={word} />
         {settings.typeWord && <input className="type" dir={dir(word)} lang={word.lang} value={typed} onChange={e => setTyped(e.target.value)}
@@ -99,7 +110,7 @@ function App() {
           <button className="primary" disabled={(settings.learnDelay && wait > 0) || (settings.typeWord && norm(typed) !== norm(word.word))}
             onClick={() => setState(s => learn(rollover(s), word, mode))}>I learned{settings.learnDelay && wait ? ` (${wait})` : ""}</button>
         </footer>
-      </> : <article><h2>Done for today. Your apps are unlocked.</h2></article>}
+      </> : <article><Cube /><h2>Done for today. Your apps are unlocked.</h2></article>}
     </>}
 
     {tab === "review" && (due.length ? <>
@@ -111,7 +122,7 @@ function App() {
           <button className="primary" onClick={() => { setState(s => review(s, due[0].id, true)); setShown(false); }}>Remembered</button>
         </> : <button className="primary" onClick={() => setShown(true)}>Show meaning</button>}
       </footer>
-    </> : <article><h2>Nothing to review yet.</h2><p className="muted">Words you learn come back after 7 days.</p></article>)}
+    </> : <article><Cube /><h2>Nothing to review yet.</h2><p className="muted">Words you learn come back after 7 days.</p></article>)}
 
     {tab === "bucket" && <>
       <p className="muted">{bucket.length} words learned</p>
