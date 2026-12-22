@@ -1,9 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource/amiri/arabic-400.css";
-import "@fontsource/inter/latin-400.css";
-import "@fontsource/inter/latin-600.css";
-import "@fontsource/inter/latin-700.css";
+import "@fontsource/plus-jakarta-sans/latin-400.css";
+import "@fontsource/plus-jakarta-sans/latin-500.css";
+import "@fontsource/plus-jakarta-sans/latin-600.css";
+import "@fontsource/plus-jakarta-sans/latin-700.css";
+import "@fontsource/plus-jakarta-sans/latin-800.css";
+import { BarChart3, BookOpen, Bookmark, CalendarCheck, CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, Crown, Flame, Globe, Home, Info, Keyboard, Lightbulb, Lock, Medal, NotebookText, PartyPopper, Play, RefreshCw, Rocket, Settings as Cog, Star, Timer, Trophy, Volume2 } from "lucide-react";
 import { addDays, dueIds, fresh, isDone, know, learn, localDate, nextWord, review, rollover, setGoal, streak, TARGETS, type Mode, type State } from "./progress";
 import { isNative, Native, type AppInfo, type Status } from "./native";
 import { BY_ID, WORDS, type Lang, type Word } from "./words";
@@ -23,6 +26,22 @@ const dir = (w: Word) => (w.lang === "ar" ? "rtl" : "ltr");
 const speak = (w: Word) => { try { const u = new SpeechSynthesisUtterance(w.word); u.lang = w.lang === "ar" ? "ar-SA" : "en-US"; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {} };
 const MODES: [Mode, string][] = [["ar", "Arabic"], ["both", "Both"], ["en", "English"]];
 type Screen = "home" | "learn" | "done" | "review" | "practice" | "apps" | "settings" | "stats" | "history" | "ach";
+
+const Defs = () => <svg width="0" height="0" style={{ position: "absolute" }}><defs>
+  <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ff7a93" /><stop offset="1" stopColor="#e8334f" /></linearGradient>
+  <linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2fd49a" /><stop offset="1" stopColor="#079561" /></linearGradient>
+  <linearGradient id="gy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffd966" /><stop offset="1" stopColor="#f2a30f" /></linearGradient></defs></svg>;
+const ShieldArt = ({ ok }: { ok?: boolean }) => <svg className="art" viewBox="0 0 64 64"><path d="M32 4 55 12v18c0 15-10 25-23 30C19 55 9 45 9 30V12Z" fill={ok ? "url(#gg)" : "url(#gr)"} />
+  {ok ? <path d="M21 33l8 8 15-17" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" /> :
+    <><rect x="22" y="29" width="20" height="16" rx="4" fill="#fff" /><path d="M26 29v-5a6 6 0 0 1 12 0v5" fill="none" stroke="#fff" strokeWidth="4" /><circle cx="32" cy="37" r="2.5" fill="#e8334f" /></>}</svg>;
+const TargetArt = () => <svg className="art" viewBox="0 0 64 64"><circle cx="30" cy="36" r="24" fill="url(#gr)" /><circle cx="30" cy="36" r="17" fill="#fff" /><circle cx="30" cy="36" r="11" fill="url(#gr)" /><circle cx="30" cy="36" r="5" fill="#fff" />
+  <path d="M30 36 54 10" stroke="#3b5bdb" strokeWidth="4" strokeLinecap="round" /><path d="M48 6l10 0-4 10Z" fill="#3b5bdb" /></svg>;
+const TrophyArt = () => <svg className="trophy" viewBox="0 0 96 96"><path d="M28 10h40v26c0 14-9 22-20 22S28 50 28 36Z" fill="url(#gy)" /><path d="M28 18H12c0 16 8 24 18 26M68 18h16c0 16-8 24-18 26" fill="none" stroke="url(#gy)" strokeWidth="6" />
+  <rect x="42" y="56" width="12" height="14" fill="url(#gy)" /><rect x="30" y="70" width="36" height="10" rx="4" fill="url(#gy)" /><path d="M48 20l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1Z" fill="#fff6d8" /></svg>;
+const UnlockArt = () => <svg className="unlock" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="#d4f5e6" /><circle cx="60" cy="60" r="44" fill="none" stroke="#5fdcab" strokeWidth="8" />
+  <rect x="38" y="56" width="44" height="32" rx="8" fill="url(#gg)" /><path d="M46 56V44a14 14 0 0 1 27-5" fill="none" stroke="url(#gg)" strokeWidth="8" strokeLinecap="round" /><circle cx="60" cy="71" r="5" fill="#fff" /></svg>;
+const Target2 = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" fill="currentColor" /></svg>;
+const Tile = ({ c, children }: { c: string; children: ReactNode }) => <span className={`tilei ${c}`}>{children}</span>;
 
 const Ring = ({ value, max, size = 120, children }: { value: number; max: number; size?: number; children?: ReactNode }) => {
   const r = size / 2 - 10, c = 2 * Math.PI * r;
@@ -86,23 +105,23 @@ function App() {
   const cycleLang = () => setMode(m => (m === "both" ? "ar" : m === "ar" ? "en" : "both"));
   const modeLabel = MODES.find(m => m[0] === mode)![1];
 
-  const Pills = () => <nav className="pills">{([["home", "📖", "Words"], ["review", "🔄", "Review"], ["apps", "🔒", "Apps"], ["settings", "⚙️", "Settings"]] as const).map(([k, i, l]) =>
-    <button key={k} aria-pressed={screen === k} onClick={() => setScreen(k)}><span>{i}</span>{l}</button>)}</nav>;
-  const Bottom = () => <nav className="bottom">{([["home", "🏠", "Home"], ["stats", "📊", "Stats"], ["history", "📚", "History"], ["ach", "🏆", "Achievements"]] as const).map(([k, i, l]) =>
-    <button key={k} aria-pressed={screen === k} onClick={() => setScreen(k)}><span>{i}</span>{l}</button>)}</nav>;
+  const Pills = () => <nav className="pills">{([["home", BookOpen, "Words"], ["review", RefreshCw, "Review"], ["apps", Lock, "Apps"], ["settings", Cog, "Settings"]] as const).map(([k, Ic, l]) =>
+    <button key={k} aria-pressed={screen === k} onClick={() => setScreen(k)}><Ic size={19} />{l}</button>)}</nav>;
+  const Bottom = () => <nav className="bottom">{([["home", Home, "Home"], ["stats", BarChart3, "Stats"], ["history", NotebookText, "History"], ["ach", Trophy, "Achievements"]] as const).map(([k, Ic, l]) =>
+    <button key={k} aria-pressed={screen === k} onClick={() => setScreen(k)}><Ic size={26} />{l}</button>)}</nav>;
   const Top = ({ title, back = "home", right }: { title: string; back?: Screen; right?: ReactNode }) =>
-    <div className="top"><button className="icon" aria-label="Back" onClick={() => setScreen(back)}>‹</button><b>{title}</b><span>{right}</span></div>;
+    <div className="top"><button className="icon" aria-label="Back" onClick={() => setScreen(back)}><ChevronLeft size={28} /></button><b>{title}</b><span>{right}</span></div>;
   const WordRow = ({ w }: { w: Word }) => <li><b dir={dir(w)} lang={w.lang} className={w.lang === "ar" ? "ar" : ""}>{w.word}</b><span className="muted">{w.meaning.slice(0, 28)}</span>
-    <button className="icon" aria-label="Pronounce" onClick={() => speak(w)}>🔊</button>
-    <button className="icon" aria-label="Bookmark" onClick={() => mark(w.id)}>{state.bookmarks.includes(w.id) ? "🔖" : "🏷️"}</button></li>;
+    <button className="icon" aria-label="Pronounce" onClick={() => speak(w)}><Volume2 size={21} /></button>
+    <button className="icon" aria-label="Bookmark" onClick={() => mark(w.id)}><Bookmark size={21} fill={state.bookmarks.includes(w.id) ? "currentColor" : "none"} /></button></li>;
 
-  if (screen === "learn" && word) return <main className="learn">
+  if (screen === "learn" && word) return <main className="learn"><Defs />
     <Top title="Learn Vocabulary" right={<span className="chip">{total + 1 > goal ? goal : total + 1}/{goal}</span>} />
     <div className="bar"><i style={{ width: `${(total / goal) * 100}%` }} /></div>
     <section className="card">
       <div className="wordhead"><div><h1 dir={dir(word)} lang={word.lang}>{word.word}</h1>{word.say && <p className="muted">{word.say}</p>}</div>
-        <button className="icon round" aria-label="Pronounce" onClick={() => speak(word)}>🔊</button></div>
-      <div className="meaning"><span>💡</span><div><b>Meaning</b><p>{word.meaning}</p></div></div>
+        <button className="icon round" aria-label="Pronounce" onClick={() => speak(word)}><Volume2 size={21} /></button></div>
+      <div className="meaning"><span className="bulb"><Lightbulb size={20} /></span><div><b>Meaning</b><p>{word.meaning}</p></div></div>
       {word.synonyms && <p className="muted">Similar: {word.synonyms}</p>}
       <p dir={dir(word)} className={word.lang === "ar" ? "ar" : "eg"}>{word.lang === "en" ? `“${word.example}”` : word.example}</p>
       {word.gloss && <p className="muted small">{word.gloss}</p>}
@@ -111,35 +130,36 @@ function App() {
     {settings.typeWord && <input className="type" dir={dir(word)} lang={word.lang} value={typed} onChange={e => setTyped(e.target.value)}
       placeholder="Type the word to continue" autoCapitalize="none" autoCorrect="off" spellCheck={false} />}
     <footer>
-      <button className="go" disabled={wait > 0} onClick={() => setState(s => know(rollover(s), word))}>✓ I Know{wait ? ` (${wait})` : ""}</button>
+      <button className="go" disabled={wait > 0} onClick={() => setState(s => know(rollover(s), word))}><Check size={20} strokeWidth={3} /> I Know{wait ? ` (${wait})` : ""}</button>
       <button className="soft" disabled={(settings.learnDelay && wait > 0) || (settings.typeWord && norm(typed) !== norm(word.word))}
-        onClick={() => setState(s => learn(rollover(s), word, mode))}>↻ I Learned{settings.learnDelay && wait ? ` (${wait})` : ""}</button>
+        onClick={() => setState(s => learn(rollover(s), word, mode))}><RefreshCw size={18} /> I Learned{settings.learnDelay && wait ? ` (${wait})` : ""}</button>
     </footer>
-    <div className="tip"><span>⭐</span><div><b>Tip:</b><br />Try to remember this word for later use.</div></div>
+    <div className="tip"><Star size={26} fill="#f5b50a" color="#f5b50a" /><div><b>Tip:</b><br />Try to remember this word for later use.</div></div>
   </main>;
 
-  if (screen === "done") return <main className="center">
-    <div className="party">🎉</div><div className="unlock">🔓</div>
+  if (screen === "done") return <main className="center"><Defs />
+    <div className="party"><PartyPopper size={44} color="#f08a24" /></div><UnlockArt />
     <h1 className="big">Great Job!</h1><p><b>You learned all {goal} words today.</b></p>
-    <div className="card row"><span className="tick">✓</span><div><b>Apps Unlocked</b><p className="muted">You can now use your selected apps.</p></div></div>
-    <button className="go wide" onClick={() => setScreen("home")}>🏠 Back to Home</button>
+    <div className="card row"><span className="tick"><Check size={26} strokeWidth={3.5} /></span><div><b>Apps Unlocked</b><p className="muted">You can now use your selected apps.</p></div></div>
+    <button className="go wide" onClick={() => setScreen("home")}><Home size={20} /> Back to Home</button>
     <button className="link" onClick={() => setScreen("stats")}>View Details →</button>
   </main>;
 
   if (screen === "practice") return <main className="learn">
     <Top title="Review" back="review" right={<span className="chip">{due.length} due</span>} />
     {due.length ? <>
-      <section className="card"><div className="wordhead"><h1 dir={dir(due[0])} lang={due[0].lang}>{due[0].word}</h1><button className="icon round" onClick={() => speak(due[0])}>🔊</button></div>
-        {shown ? <div className="meaning"><span>💡</span><div><b>Meaning</b><p>{due[0].meaning}</p></div></div> : <p className="muted">Try to recall the meaning.</p>}</section>
+      <section className="card"><div className="wordhead"><h1 dir={dir(due[0])} lang={due[0].lang}>{due[0].word}</h1><button className="icon round" onClick={() => speak(due[0])}><Volume2 size={21} /></button></div>
+        {shown ? <div className="meaning"><span className="bulb"><Lightbulb size={20} /></span><div><b>Meaning</b><p>{due[0].meaning}</p></div></div> : <p className="muted">Try to recall the meaning.</p>}</section>
       <footer>{shown ? <>
         <button className="soft" onClick={() => { setState(s => review(s, due[0].id, false)); setShown(false); }}>Again tomorrow</button>
         <button className="go" onClick={() => { setState(s => review(s, due[0].id, true)); setShown(false); }}>Remembered</button></> :
         <button className="go" onClick={() => setShown(true)}>Show meaning</button>}</footer>
-    </> : <section className="card center2"><div className="unlock">✅</div><h3>Nothing due. Words come back after 7 days.</h3></section>}
+    </> : <section className="card center2"><CheckCircle2 size={72} color="#0fa56e" /><h3>Nothing due. Words come back after 7 days.</h3></section>}
   </main>;
 
   const shownList = list === "all" ? learnedWords : list === "wrong" ? lookup(state.wrong) : lookup(state.bookmarks);
   return <main>
+    <Defs />
     {(screen === "home" || screen === "review" || screen === "apps" || screen === "settings") && <>
       <header><img src="icon-192.png" alt="" /><div><b>Word<em>Lock</em></b><p className="muted">Learn • Unlock • Grow</p></div>
         <button className="icon round" aria-label="Settings" onClick={() => setScreen("settings")}>⚙️</button></header>
@@ -150,45 +170,45 @@ function App() {
     {screen === "home" && <>
       <section className="card goal">
         <div><h2>Learn {goal} Words Today</h2><p className="muted">Build your vocabulary and unlock your apps</p>
-          <span className="chip">📅 {modeLabel}</span></div>
-        <Ring value={total} max={goal}><span>📖</span><b>{total} / {goal}</b><small>Words</small></Ring>
-        <button className="go wide" disabled={done} onClick={() => setScreen("learn")}>{done ? "✓ Completed today" : "▶  Start Learning"}</button>
+          <span className="chip"><CalendarDays size={16} /> {modeLabel}</span></div>
+        <Ring value={total} max={goal}><BookOpen size={22} color="#0fa56e" fill="#bff0d9" /><b>{total} / {goal}</b><small>Words</small></Ring>
+        <button className="go wide" disabled={done} onClick={() => setScreen("learn")}>{done ? <><Check size={20} strokeWidth={3} /> Completed today</> : <><Play size={20} fill="#fff" /> Start Learning<ChevronRight size={22} className="end" /></>}</button>
       </section>
-      <section className={`card row ${done ? "ok" : "lock"}`}><span className="shield">{done ? "🔓" : "🔒"}</span>
+      <section className={`card row ${done ? "ok" : "lock"}`}><ShieldArt ok={done} />
         <div><b>{done ? "Apps Unlocked" : "Apps Locked"}</b><p className="muted">{done ? "Your selected apps are open until tomorrow." : `Complete today’s ${goal} words to unlock your apps`}</p></div></section>
-      <section className="card row banner"><span className="shield">🎯</span><div><b>Small Steps. Big Progress.</b><p className="muted">Learn {goal} words today, unlock your freedom!</p></div></section>
+      <section className="card row banner"><TargetArt /><div><b>Small Steps. Big Progress.</b><p className="muted">Learn {goal} words today, unlock your freedom!</p></div></section>
     </>}
 
     {screen === "review" && <>
       <div className="seg">{([["all", "All Words"], ["wrong", "Wrong"], ["marks", "Bookmarks"]] as const).map(([k, l]) => <button key={k} aria-pressed={list === k} onClick={() => setList(k)}>{l}</button>)}</div>
       <ul className="card">{shownList.length ? shownList.slice(0, 60).map(w => <WordRow key={w.id} w={w} />) : <li className="muted">Nothing here yet.</li>}</ul>
-      <button className="go wide" onClick={() => { setShown(false); setScreen("practice"); }}>↻ Start Review {due.length ? `(${due.length} due)` : ""}</button>
+      <button className="go wide" onClick={() => { setShown(false); setScreen("practice"); }}><RefreshCw size={18} /> Start Review {due.length ? `(${due.length} due)` : ""}</button>
     </>}
 
     {screen === "apps" && <><h3>Blocked apps</h3><ul className="card">{apps.map(a => <li key={a.id}><label><input type="checkbox" checked={status.blocked.includes(a.id)}
       disabled={!done && status.blocked.includes(a.id)} onChange={() => toggleApp(a.id)} />{a.name}</label></li>)}</ul></>}
 
     {screen === "settings" && <ul className="card settings">
-      <li onClick={cycleGoal}><span>🎯</span><div><b>Daily Goal</b><p className="muted">{goal} Words per Day</p></div>›</li>
-      <li onClick={cycleLang}><span>🌐</span><div><b>Learning language</b><p className="muted">Tap to change</p></div><em>{modeLabel}</em></li>
-      <li><span>🔒</span><div><b>App Lock</b><p className="muted">Lock selected apps until you finish today’s goal</p></div><Toggle on={settings.lock} off={!done && settings.lock} set={v => setSettings({ ...settings, lock: v })} /></li>
-      <li><span>⏱️</span><div><b>Pause “I Learned”</b><p className="muted">Wait 3.5 seconds on each word</p></div><Toggle on={settings.learnDelay} set={v => setSettings({ ...settings, learnDelay: v })} /></li>
-      <li><span>⌨️</span><div><b>Type the word</b><p className="muted">Type it before “I Learned” unlocks</p></div><Toggle on={settings.typeWord} set={v => setSettings({ ...settings, typeWord: v })} /></li>
+      <li onClick={cycleGoal}><Tile c="rd"><Target2 /></Tile><div><b>Daily Goal</b><p className="muted">{goal} Words per Day</p></div><ChevronRight size={20} /></li>
+      <li onClick={cycleLang}><Tile c="bl"><Globe size={22} /></Tile><div><b>Learning language</b><p className="muted">Tap to change</p></div><em>{modeLabel}</em></li>
+      <li><Tile c="bl"><Lock size={22} /></Tile><div><b>App Lock</b><p className="muted">Lock selected apps until you finish today’s goal</p></div><Toggle on={settings.lock} off={!done && settings.lock} set={v => setSettings({ ...settings, lock: v })} /></li>
+      <li><Tile c="gr"><Timer size={22} /></Tile><div><b>Pause “I Learned”</b><p className="muted">Wait 3.5 seconds on each word</p></div><Toggle on={settings.learnDelay} set={v => setSettings({ ...settings, learnDelay: v })} /></li>
+      <li><Tile c="gr"><Keyboard size={22} /></Tile><div><b>Type the word</b><p className="muted">Type it before “I Learned” unlocks</p></div><Toggle on={settings.typeWord} set={v => setSettings({ ...settings, typeWord: v })} /></li>
       {(["ar", "en"] as Lang[]).map(l => <li key={l}><label className="col"><b>{l === "ar" ? "Arabic" : "English"} start at word {settings.start[l] + 1}</b>
         <input type="range" min={0} max={WORDS.filter(w => w.lang === l).length - 100} step={50} value={settings.start[l]}
           onChange={e => setSettings({ ...settings, start: { ...settings.start, [l]: +e.target.value } })} /></label></li>)}
-      <li><span>ℹ️</span><div><b>About WordLock</b><p className="muted">Version 0.3 · P2S Agency</p></div></li>
+      <li><Tile c="bl"><Info size={22} /></Tile><div><b>About WordLock</b><p className="muted">Version 0.3 · P2S Agency</p></div></li>
     </ul>}
 
     {screen === "stats" && <>
       <Top title="Stats" />
-      <section className="card two"><div><span>🔥</span><b>{streakNow} Days</b><small>Current Streak</small></div><div><span>🗓️</span><b>{state.finished.length} Days</b><small>Total Days</small></div></section>
+      <section className="card two"><div><Flame size={28} color="#f2641a" fill="#ffb347" /><b>{streakNow} Days</b><small>Current Streak</small></div><div><CalendarCheck size={28} color="#2f6bdc" /><b>{state.finished.length} Days</b><small>Total Days</small></div></section>
       <section className="card row"><Ring value={total} max={goal} size={110}><b>{Math.round((total / goal) * 100)}%</b></Ring>
         <div><small>Your Progress</small><h2>{total} / {goal}</h2><small>Words Today</small></div></section>
       <h3>Your Journey <small className="muted">Last 7 Days</small></h3>
       <section className="card weekbars">{week.map(d => { const n = state.days[d] ?? 0; return <div key={d}><span>{n >= goal ? "✓" : ""}</span>
         <i style={{ height: `${Math.max(6, (n / bestDay) * 100)}px` }} /><small>{new Date(d + "T12:00:00").toLocaleDateString("en", { weekday: "short" })}</small></div>; })}</section>
-      <section className="card row tip"><span>⭐</span><div><b>Keep going!</b><p className="muted">You’re doing great!</p></div></section>
+      <section className="card row tip"><Star size={30} fill="#f5b50a" color="#f5b50a" /><div><b>Keep going!</b><p className="muted">You’re doing great!</p></div></section>
     </>}
 
     {screen === "history" && <><Top title="History" /><p className="muted">{learnedCount} words learned</p>
@@ -196,11 +216,11 @@ function App() {
 
     {screen === "ach" && <>
       <Top title="Achievements" />
-      <div className="trophy">🏆</div><h2 className="mid">Your Achievements</h2><p className="muted mid">Build a learning habit and unlock more!</p>
-      <div className="badges">{([["🔥", "3 Day Streak", streakNow >= 3], ["📅", "7 Day Streak", streakNow >= 7], ["⭐", "14 Day Streak", streakNow >= 14],
-        ["👑", "30 Day Streak", streakNow >= 30], ["📖", "100 Words Learned", learnedCount >= 100], ["🏅", "Top Learner", learnedCount >= 500]] as const).map(([i, l, on]) =>
-        <div key={l} className={on ? "on" : ""}><span>{i}</span><small>{l}</small></div>)}</div>
-      <section className="card row tip"><span>🚀</span><div><b>You’re on the right track!</b><p className="muted">Keep learning every day.</p></div></section>
+      <TrophyArt /><h2 className="mid">Your Achievements</h2><p className="muted mid">Build a learning habit and unlock more!</p>
+      <div className="badges">{([[Flame, "3 Day Streak", streakNow >= 3, "#f2641a"], [CalendarDays, "7 Day Streak", streakNow >= 7, "#4a63d8"], [Star, "14 Day Streak", streakNow >= 14, "#e8a10c"],
+        [Crown, "30 Day Streak", streakNow >= 30, "#e8a10c"], [BookOpen, "100 Words Learned", learnedCount >= 100, "#2f9e8f"], [Medal, "Top Learner", learnedCount >= 500, "#e07a1f"]] as const).map(([Ic, l, on, c]) =>
+        <div key={l} className={on ? "on" : ""}><span><Ic size={34} color={c} fill={on ? c + "33" : "none"} /></span><small>{l}</small></div>)}</div>
+      <section className="card row tip"><Rocket size={30} color="#5b5fd6" /><div><b>You’re on the right track!</b><p className="muted">Keep learning every day.</p></div></section>
     </>}
     {(screen === "home" || screen === "stats" || screen === "history" || screen === "ach") && <Bottom />}
   </main>;
