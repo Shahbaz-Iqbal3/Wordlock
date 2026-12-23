@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource/amiri/arabic-400.css";
 import "@fontsource/plus-jakarta-sans/latin-400.css";
@@ -8,6 +8,7 @@ import "@fontsource/plus-jakarta-sans/latin-700.css";
 import "@fontsource/plus-jakarta-sans/latin-800.css";
 import { BarChart3, BookOpen, Bookmark, CalendarCheck, CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, Crown, Flame, Globe, Home, Info, Keyboard, Lightbulb, Lock, Medal, NotebookText, PartyPopper, Play, RefreshCw, Rocket, Settings as Cog, Star, Timer, Trophy, Volume2 } from "lucide-react";
 import { addDays, dueIds, fresh, isDone, know, learn, localDate, nextWord, review, rollover, setGoal, streak, TARGETS, type Mode, type State } from "./progress";
+import { chime, confetti } from "./celebrate";
 import { isNative, Native, type AppInfo, type Status } from "./native";
 import { BY_ID, WORDS, type Lang, type Word } from "./words";
 import "./style.css";
@@ -23,7 +24,13 @@ const loadMode = (): Mode => (["both", "ar", "en"].includes(localStorage.getItem
 const WAIT_MS = 3500;
 const norm = (t: string) => t.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "").replace(/[\u0671\u0622\u0623\u0625]/g, "\u0627").trim().toLowerCase();
 const dir = (w: Word) => (w.lang === "ar" ? "rtl" : "ltr");
-const speak = (w: Word) => { try { const u = new SpeechSynthesisUtterance(w.word); u.lang = w.lang === "ar" ? "ar-SA" : "en-US"; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {} };
+let notify = (_m: string) => {};
+// Uses the phone's own text-to-speech engine, which works offline. The WebView's version is unreliable.
+const speak = (w: Word) => {
+  const lang = w.lang === "ar" ? "ar" : "en";
+  if (isNative) return void Native.speak({ text: w.word, lang }).catch((e: { message?: string }) => notify(e?.message || "Could not speak this word."));
+  try { const u = new SpeechSynthesisUtterance(w.word); u.lang = w.lang === "ar" ? "ar-SA" : "en-US"; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {}
+};
 const MODES: [Mode, string][] = [["ar", "Arabic"], ["both", "Both"], ["en", "English"]];
 type Screen = "home" | "learn" | "done" | "review" | "practice" | "apps" | "settings" | "stats" | "history" | "ach";
 
@@ -65,6 +72,9 @@ function App() {
   const [wait, setWait] = useState(0);
   const [shown, setShown] = useState(false);
   const [typed, setTyped] = useState("");
+  const [msg, setMsg] = useState("");
+  const canvas = useRef<HTMLCanvasElement>(null);
+  notify = m => { setMsg(m); setTimeout(() => setMsg(""), 3500); };
 
   useEffect(() => {
     const refresh = () => { setState(s => rollover(s)); if (isNative) Native.getStatus().then(setStatus); };
@@ -83,6 +93,7 @@ function App() {
     if (isNative) { Native.setDone({ date: done ? state.date : "", count: total, goal }); Native.setEnabled({ enabled: settings.lock }); }
   }, [state, mode, done, settings, total, goal]);
   useEffect(() => { if (screen === "learn" && done) setScreen("done"); }, [screen, done]);
+  useEffect(() => { if (screen !== "done") return; chime(); return canvas.current ? confetti(canvas.current) : undefined; }, [screen]);
 
   const word = nextWord(state, mode, settings.start);
   useEffect(() => {
@@ -105,7 +116,7 @@ function App() {
   const cycleLang = () => setMode(m => (m === "both" ? "ar" : m === "ar" ? "en" : "both"));
   const modeLabel = MODES.find(m => m[0] === mode)![1];
 
-  const Pills = () => <nav className="pills">{([["home", BookOpen, "Words"], ["review", RefreshCw, "Review"], ["apps", Lock, "Apps"], ["settings", Cog, "Settings"]] as const).map(([k, Ic, l]) =>
+  const Pills = () => <nav className="pills">{([["home", BookOpen, "Words"], ["review", RefreshCw, "Review"], ["apps", Lock, "Apps"]] as const).map(([k, Ic, l]) =>
     <button key={k} aria-pressed={screen === k} onClick={() => setScreen(k)}><Ic size={19} />{l}</button>)}</nav>;
   const Bottom = () => <nav className="bottom">{([["home", Home, "Home"], ["stats", BarChart3, "Stats"], ["history", NotebookText, "History"], ["ach", Trophy, "Achievements"]] as const).map(([k, Ic, l]) =>
     <button key={k} aria-pressed={screen === k} onClick={() => setScreen(k)}><Ic size={26} />{l}</button>)}</nav>;
@@ -115,7 +126,7 @@ function App() {
     <button className="icon" aria-label="Pronounce" onClick={() => speak(w)}><Volume2 size={21} /></button>
     <button className="icon" aria-label="Bookmark" onClick={() => mark(w.id)}><Bookmark size={21} fill={state.bookmarks.includes(w.id) ? "currentColor" : "none"} /></button></li>;
 
-  if (screen === "learn" && word) return <main className="learn"><Defs />
+  if (screen === "learn" && word) return <main className="learn"><Defs />{msg && <div className="toast" role="status">{msg}</div>}
     <Top title="Learn Vocabulary" right={<span className="chip">{total + 1 > goal ? goal : total + 1}/{goal}</span>} />
     <div className="bar"><i style={{ width: `${(total / goal) * 100}%` }} /></div>
     <section className="card">
@@ -137,7 +148,7 @@ function App() {
     <div className="tip"><Star size={26} fill="#f5b50a" color="#f5b50a" /><div><b>Tip:</b><br />Try to remember this word for later use.</div></div>
   </main>;
 
-  if (screen === "done") return <main className="center"><Defs />
+  if (screen === "done") return <main className="center"><Defs /><canvas ref={canvas} className="confetti" />
     <div className="party"><PartyPopper size={44} color="#f08a24" /></div><UnlockArt />
     <h1 className="big">Great Job!</h1><p><b>You learned all {goal} words today.</b></p>
     <div className="card row"><span className="tick"><Check size={26} strokeWidth={3.5} /></span><div><b>Apps Unlocked</b><p className="muted">You can now use your selected apps.</p></div></div>
@@ -160,6 +171,7 @@ function App() {
   const shownList = list === "all" ? learnedWords : list === "wrong" ? lookup(state.wrong) : lookup(state.bookmarks);
   return <main>
     <Defs />
+    {msg && <div className="toast" role="status">{msg}</div>}
     {(screen === "home" || screen === "review" || screen === "apps" || screen === "settings") && <>
       <header><img src="icon-192.png" alt="" /><div><b>Word<em>Lock</em></b><p className="muted">Learn • Unlock • Grow</p></div>
         <button className="icon round" aria-label="Settings" onClick={() => setScreen("settings")}><Cog size={22} color="#3b4a6b" /></button></header>
@@ -182,7 +194,7 @@ function App() {
     {screen === "review" && <>
       <div className="seg">{([["all", "All Words"], ["wrong", "Wrong"], ["marks", "Bookmarks"]] as const).map(([k, l]) => <button key={k} aria-pressed={list === k} onClick={() => setList(k)}>{l}</button>)}</div>
       <ul className="card">{shownList.length ? shownList.slice(0, 60).map(w => <WordRow key={w.id} w={w} />) : <li className="muted">Nothing here yet.</li>}</ul>
-      <button className="go wide" onClick={() => { setShown(false); setScreen("practice"); }}><RefreshCw size={18} /> Start Review {due.length ? `(${due.length} due)` : ""}</button>
+      <button className="go compact" onClick={() => { setShown(false); setScreen("practice"); }}><RefreshCw size={18} /> Start Review {due.length ? `(${due.length} due)` : ""}</button>
     </>}
 
     {screen === "apps" && <><h3>Blocked apps</h3><ul className="card">{apps.map(a => <li key={a.id}><label><input type="checkbox" checked={status.blocked.includes(a.id)}

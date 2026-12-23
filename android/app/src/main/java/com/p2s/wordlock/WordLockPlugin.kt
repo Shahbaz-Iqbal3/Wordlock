@@ -1,6 +1,9 @@
 package com.p2s.wordlock
 
 import android.content.Intent
+import android.media.AudioAttributes
+import android.speech.tts.TextToSpeech
+import java.util.Locale
 import android.provider.Settings
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
@@ -12,6 +15,30 @@ import com.getcapacitor.annotation.CapacitorPlugin
 @CapacitorPlugin(name = "WordLock")
 class WordLockPlugin : Plugin() {
     private val store by lazy { Store(context) }
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+
+    @PluginMethod
+    fun speak(call: PluginCall) {
+        val text = call.getString("text") ?: return call.reject("text required")
+        val locale = if (call.getString("lang") == "ar") Locale.forLanguageTag("ar") else Locale.US
+        fun say(engine: TextToSpeech) {
+            val r = engine.setLanguage(locale)
+            if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED)
+                return call.reject("This voice is not installed. Add it in Settings > Text-to-speech output.")
+            engine.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "wordlock")
+            call.resolve()
+        }
+        val ready = tts
+        if (ready != null && ttsReady) return say(ready)
+        tts = TextToSpeech(context) { status ->
+            val engine = tts
+            if (status == TextToSpeech.SUCCESS && engine != null) { ttsReady = true; say(engine) }
+            else call.reject("Text-to-speech is not available on this phone.")
+        }
+    }
 
     @PluginMethod
     fun getStatus(call: PluginCall) {
