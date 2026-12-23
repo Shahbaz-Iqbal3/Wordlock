@@ -63,3 +63,4 @@ li label.col{flex-direction:column;gap:6px;align-items:stretch}li input[type=ran
 .rn{font-size:1.5rem}.rn.sm{font-size:1.05rem}h2.sm2{font-size:1.25rem}
 .practice{margin-top:0}.lockn{display:flex;gap:6px;align-items:center;font-size:.85rem}
 .settings li.off{opacity:.55}.settings li.off>svg{display:none}
+.tap{cursor:pointer;-webkit-tap-highlight-color:transparent}.tap:active{transform:scale(.99)}

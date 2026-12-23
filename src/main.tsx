@@ -76,6 +76,7 @@ function App() {
   const [msg, setMsg] = useState("");
   const [free, setFree] = useState<Word | null>(null);
   const [freeShown, setFreeShown] = useState(false);
+  const [plang, setPlang] = useState<Mode>("both");
   const canvas = useRef<HTMLCanvasElement>(null);
   notify = m => { setMsg(m); setTimeout(() => setMsg(""), 3500); };
 
@@ -120,9 +121,11 @@ function App() {
   const modeLabel = MODES.find(m => m[0] === mode)![1];
 
   // Free practice: random words you have already seen. It never counts toward the goal or changes review dates.
-  const nextFree = () => {
-    const seen = lookup([...Object.keys(state.learned), ...state.known]);
-    const pool = (seen.length ? seen : WORDS.filter(w => mode === "both" || w.lang === mode)).filter(w => w.id !== free?.id);
+  const nextFree = (l: Mode = plang) => {
+    const inLang = (w: Word) => l === "both" || w.lang === l;
+    const seen = lookup([...Object.keys(state.learned), ...state.known]).filter(inLang);
+    let pool = (seen.length ? seen : WORDS.filter(inLang)).filter(w => w.id !== free?.id);
+    if (!pool.length) pool = WORDS.filter(inLang);
     setFree(pool[Math.floor(Math.random() * pool.length)] ?? null); setFreeShown(false);
   };
   const Pills = () => <nav className="pills">{([["home", BookOpen, "Words"], ["review", RefreshCw, "Review"], ["apps", Lock, "Apps"]] as const).map(([k, Ic, l]) =>
@@ -138,9 +141,9 @@ function App() {
   if (screen === "learn" && word) return <main className="learn"><Defs />{msg && <div className="toast" role="status">{msg}</div>}
     <Top title="Learn Vocabulary" right={<span className="chip">{total + 1 > goal ? goal : total + 1}/{goal}</span>} />
     <div className="bar"><i style={{ width: `${(total / goal) * 100}%` }} /></div>
-    <section className="card">
+    <section className="card tap" onClick={() => speak(word)} role="button" tabIndex={0} aria-label="Tap to hear the word" onKeyDown={e => e.key === "Enter" && speak(word)}>
       <div className="wordhead"><div><h1 dir={dir(word)} lang={word.lang}>{word.word}</h1>{word.say && <p className="muted">{word.say}</p>}</div>
-        <button className="icon round" aria-label="Pronounce" onClick={() => speak(word)}><Volume2 size={21} /></button></div>
+        <button className="icon round" aria-label="Pronounce" onClick={e => { e.stopPropagation(); speak(word); }}><Volume2 size={21} /></button></div>
       <div className="meaning"><span className="bulb"><Lightbulb size={20} /></span><div><b>Meaning</b><p>{word.meaning}</p></div></div>
       {word.synonyms && <p className="muted">Similar: {word.synonyms}</p>}
       <p dir={dir(word)} className={word.lang === "ar" ? "ar" : "eg"}>{word.lang === "en" ? `“${word.example}”` : word.example}</p>
@@ -159,13 +162,14 @@ function App() {
 
   if (screen === "free") return <main className="learn"><Defs />{msg && <div className="toast" role="status">{msg}</div>}
     <Top title="Free Practice" right={<span className="chip">No limit</span>} />
-    {free && <section className="card">
+    <div className="seg">{MODES.map(([m, l]) => <button key={m} aria-pressed={plang === m} onClick={() => { setPlang(m); nextFree(m); }}>{l}</button>)}</div>
+    {free && <section className="card tap" onClick={() => speak(free)} role="button" tabIndex={0} aria-label="Tap to hear the word" onKeyDown={e => e.key === "Enter" && speak(free)}>
       <div className="wordhead"><div><h1 dir={dir(free)} lang={free.lang}>{free.word}</h1>{free.say && <p className="muted">{free.say}</p>}</div>
-        <button className="icon round" aria-label="Pronounce" onClick={() => speak(free)}><Volume2 size={21} /></button></div>
+        <button className="icon round" aria-label="Pronounce" onClick={e => { e.stopPropagation(); speak(free); }}><Volume2 size={21} /></button></div>
       {freeShown ? <><div className="meaning"><span className="bulb"><Lightbulb size={20} /></span><div><b>Meaning</b><p>{free.meaning}</p></div></div>
         <p dir={dir(free)} className={free.lang === "ar" ? "ar" : "eg"}>{free.lang === "en" ? `“${free.example}”` : free.example}</p></> : <p className="muted">Try to recall the meaning first.</p>}
     </section>}
-    <footer>{freeShown ? <button className="go" onClick={nextFree}>Next word <ChevronRight size={20} /></button> : <button className="go" onClick={() => setFreeShown(true)}>Show meaning</button>}</footer>
+    <footer>{freeShown ? <button className="go" onClick={() => nextFree()}>Next word <ChevronRight size={20} /></button> : <button className="go" onClick={() => setFreeShown(true)}>Show meaning</button>}</footer>
     <p className="muted mid small">Practice as much as you like. It doesn’t change today’s goal.</p>
   </main>;
 
@@ -180,7 +184,7 @@ function App() {
   if (screen === "practice") return <main className="learn">
     <Top title="Review" back="review" right={<span className="chip">{due.length} due</span>} />
     {due.length ? <>
-      <section className="card"><div className="wordhead"><h1 dir={dir(due[0])} lang={due[0].lang}>{due[0].word}</h1><button className="icon round" onClick={() => speak(due[0])}><Volume2 size={21} /></button></div>
+      <section className="card tap" onClick={() => speak(due[0])} role="button" tabIndex={0} aria-label="Tap to hear the word" onKeyDown={e => e.key === "Enter" && speak(due[0])}><div className="wordhead"><h1 dir={dir(due[0])} lang={due[0].lang}>{due[0].word}</h1><button className="icon round" onClick={e => { e.stopPropagation(); speak(due[0]); }}><Volume2 size={21} /></button></div>
         {shown ? <div className="meaning"><span className="bulb"><Lightbulb size={20} /></span><div><b>Meaning</b><p>{due[0].meaning}</p></div></div> : <p className="muted">Try to recall the meaning.</p>}</section>
       <footer>{shown ? <>
         <button className="soft" onClick={() => { setState(s => review(s, due[0].id, false)); setShown(false); }}>Again tomorrow</button>
