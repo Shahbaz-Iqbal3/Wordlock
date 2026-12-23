@@ -5,7 +5,7 @@ main{max-width:30rem;margin:auto;min-height:100vh;padding:calc(env(safe-area-ins
 main.learn,main.center{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
 main.center{align-items:center;text-align:center;justify-content:center}
 p{margin:.15rem 0}h2,h3{margin:0}h2{font-size:1.5rem;line-height:1.2;font-weight:800;letter-spacing:-.02em}
-header{display:flex;align-items:center;gap:12px}header>div{flex:1}header img{width:56px;height:56px;border-radius:16px;box-shadow:var(--sh)}header b{font-size:1.85rem;font-weight:800;letter-spacing:-.03em}header em{color:var(--g2);font-style:normal}
+header{display:flex;align-items:center;gap:12px}header>div{flex:1}header .logo{flex:none;border-radius:16px;box-shadow:var(--sh)}header b{font-size:1.85rem;font-weight:800;letter-spacing:-.03em}header em{color:var(--g2);font-style:normal}
 .muted{color:var(--muted)}.small{font-size:.8rem}small{font-size:.8rem;color:var(--muted)}
 button{font:inherit;color:inherit;border:0;background:none}
 .card{background:linear-gradient(180deg,#fff,#f3f6fd);border-radius:22px;padding:18px;box-shadow:var(--sh);border:1px solid #fff}
@@ -60,3 +60,6 @@ li label.col{flex-direction:column;gap:6px;align-items:stretch}li input[type=ran
 @keyframes pop{0%{transform:scale(.3) rotate(-12deg);opacity:0}60%{transform:scale(1.12) rotate(3deg);opacity:1}100%{transform:scale(1)}}
 @keyframes wiggle{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg) scale(1.1)}}
 @media(prefers-reduced-motion:reduce){.unlock,.party svg{animation:none}}
+.rn{font-size:1.5rem}.rn.sm{font-size:1.05rem}h2.sm2{font-size:1.25rem}
+.practice{margin-top:0}.lockn{display:flex;gap:6px;align-items:center;font-size:.85rem}
+.settings li.off{opacity:.55}.settings li.off>svg{display:none}
